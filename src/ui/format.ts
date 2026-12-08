@@ -50,3 +50,54 @@ export function kindFr(k: string): string {
 export function norm(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 }
+
+const UNIT_TYPES: Record<string, string> = {
+  State: 'État',
+  Province: 'Province',
+  Region: 'Région',
+  Department: 'Département',
+  'Metropolitan department': 'Département',
+  'Overseas department': 'Département d’outre-mer',
+  County: 'Comté',
+  District: 'District',
+  Municipality: 'Municipalité',
+  'Autonomous Community': 'Communauté autonome',
+  'Autonomous City': 'Ville autonome',
+  'Autonomous Region': 'Région autonome',
+  'Autonomous Republic': 'République autonome',
+  'Autonomous Province': 'Province autonome',
+  Republic: 'République',
+  Territory: 'Territoire',
+  'Federal District': 'District fédéral',
+  'Federal City': 'Ville fédérale',
+  Canton: 'Canton',
+  Governorate: 'Gouvernorat',
+  Prefecture: 'Préfecture',
+  Parish: 'Paroisse',
+  Emirate: 'Émirat',
+  Island: 'Île',
+  Islands: 'Îles',
+  Commune: 'Commune',
+  Division: 'Division',
+  Zone: 'Zone',
+  Capital: 'Capitale',
+  'Capital District': 'District de la capitale',
+  'Capital City': 'Ville-capitale',
+  'Unitary Authority': 'Autorité unitaire',
+  'Administrative County': 'Comté administratif',
+  'Metropolitan Borough': 'Borough métropolitain',
+  'London Borough': 'Borough de Londres',
+  Oblast: 'Oblast',
+  Voivodeship: 'Voïvodie',
+  Kingdom: 'Royaume',
+  Principality: 'Principauté',
+}
+
+export function unitTypeFr(typeEn?: string, local?: string): string {
+  if (!typeEn) return local ?? 'Subdivision'
+  return UNIT_TYPES[typeEn] ?? typeEn
+}
+
+export function formatLength(km: number): string {
+  return formatKm(km)
+}

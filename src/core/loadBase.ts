@@ -24,11 +24,11 @@ export function toBaseData(
 
 export async function loadBaseData(root = `${import.meta.env.BASE_URL}data`): Promise<BaseData> {
   const [meta, countries, cities, lakes, rivers] = await Promise.all([
-    getJson<{ dataset: string; version: string }>(`${root}/meta.json`),
+    getJson<{ dataset: string; version: string; adm1?: BaseData['adm1Index'] }>(`${root}/meta.json`),
     getJson<FeatureCollection<AreaGeometry, BaseTerritoryInfo>>(`${root}/countries.geojson`),
     getJson<BaseData['cities']>(`${root}/cities.geojson`),
     getJson<BaseData['lakes']>(`${root}/lakes.geojson`),
     getJson<BaseData['rivers']>(`${root}/rivers.geojson`),
   ])
-  return toBaseData(countries, { dataset: meta.dataset, version: meta.version, cities, lakes, rivers })
+  return toBaseData(countries, { dataset: meta.dataset, version: meta.version, cities, lakes, rivers, adm1Index: meta.adm1 ?? {} })
 }

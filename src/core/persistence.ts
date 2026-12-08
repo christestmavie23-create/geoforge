@@ -6,7 +6,7 @@ import type { EditState } from './types'
  */
 export interface ProjectDoc {
   format: 'geoforge-project'
-  schema: 1
+  schema: 1 | 2
   name: string
   dataset: string
   datasetVersion: string
@@ -63,7 +63,7 @@ export function parseProjectFile(text: string): ProjectDoc {
   }
   const d = raw as Partial<ProjectDoc>
   if (d?.format !== 'geoforge-project') throw new Error("Ce fichier n'est pas un projet GeoForge.")
-  if (d.schema !== 1) throw new Error(`Version de projet non prise en charge : ${String(d.schema)}`)
+  if (d.schema !== 1 && d.schema !== 2) throw new Error(`Version de projet non prise en charge : ${String(d.schema)}`)
   if (!d.edits) throw new Error('Projet vide ou corrompu.')
   return d as ProjectDoc
 }

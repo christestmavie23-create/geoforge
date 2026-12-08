@@ -1,4 +1,4 @@
-// Test de bout en bout de GeoForge (phase 1) dans Chromium.
+// Test de bout en bout de GeoForge (parcours de la phase 1) dans Chromium.
 // Prérequis : Playwright installé (npm i -D playwright && npx playwright install chromium),
 // serveur lancé (npm run dev). Usage : node scripts/e2e-smoke.mjs [url]
 import { createRequire } from 'node:module'

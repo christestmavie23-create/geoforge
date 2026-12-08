@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { toBaseData } from './loadBase'
 import { buildWorld, populationOf } from './world'
 import { EMPTY_EDITS, type Territory } from './types'
-import { dissolve, merge, previewMerge, resetStyle, restyle, validateEdits } from './edits'
+import { dissolve, merge, previewMerge, resetStyle, restyle } from './edits'
+import { validateEdits } from './migrate'
 import { commit, createHistory, redo, undo } from './history'
 import { areaKm2, bboxOf, holeCount, labelPoint, partCount } from '../geo/measure'
 import { GeoOperationError } from '../geo/merge'
@@ -17,6 +18,7 @@ const base = toBaseData(read('countries.geojson'), {
   cities: read('cities.geojson'),
   lakes: read('lakes.geojson'),
   rivers: read('rivers.geojson'),
+  adm1Index: {},
 })
 
 const world = (e = EMPTY_EDITS) => buildWorld(base, e, 'aurora')
@@ -149,7 +151,7 @@ describe('état des modifications', () => {
   })
 
   it('rejette un projet incohérent', () => {
-    expect(() => validateEdits({ overrides: {}, absorbed: { FRA: 'x' }, custom: {}, customOrder: [] }, base)).toThrow()
+    expect(() => validateEdits({ overrides: {}, absorbed: { ZZZ: 'x' }, custom: {}, customOrder: [] }, base)).toThrow()
     expect(() => validateEdits({ foo: 1 }, base)).toThrow()
   })
 })

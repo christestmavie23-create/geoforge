@@ -3,3 +3,4 @@ dist
 data-src
 *.local
 e2e-output
+*.tsbuildinfo

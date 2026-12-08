@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { BaseData, EditState, Territory } from './types'
+import type { BaseData, CountryUnits, EditState, Territory, Unit, UnitStore, Water } from './types'
 import { EMPTY_EDITS } from './types'
 import { commit, createHistory, redo as redoH, undo as undoH, type History } from './history'
-import { buildWorld } from './world'
+import { buildUnits, buildWater, buildWorld } from './world'
+import { fetchCountryUnits } from './adm1'
 import { loadProject, saveProject, type ProjectDoc } from './persistence'
-import { validateEdits } from './edits'
+import { validateEdits } from './migrate'
 import { DEFAULT_PALETTE, PALETTES } from './palette'
 
 export type SaveStatus = 'loading' | 'saved' | 'pending' | 'saving' | 'error'
@@ -35,6 +36,10 @@ export function useProject(base: BaseData | null) {
           try {
             const edits = validateEdits(doc.edits, base)
             setHistory(createHistory(edits, 'Projet chargé'))
+            if (doc.dataset !== base.dataset)
+              setLoadWarning(
+                'Ce projet a été créé avec une version antérieure des données : ses territoires créés peuvent mal se raccorder à leurs voisins.',
+              )
             setName(doc.name || 'Mon monde')
             if (PALETTES.some((p) => p.id === doc.palette)) setPalette(doc.palette)
           } catch (e) {
@@ -56,7 +61,7 @@ export function useProject(base: BaseData | null) {
   const toDoc = useCallback(
     (): ProjectDoc => ({
       format: 'geoforge-project',
-      schema: 1,
+      schema: 2,
       name,
       dataset: base?.dataset ?? '',
       datasetVersion: base?.version ?? '',
@@ -98,6 +103,36 @@ export function useProject(base: BaseData | null) {
     [base, history.present, palette],
   )
 
+  // Subdivisions chargées à la demande (un fichier par pays)
+  const [unitStore, setUnitStore] = useState<UnitStore>(() => new Map())
+  const [unitErrors, setUnitErrors] = useState<Record<string, string>>({})
+  const storeRef = useRef(unitStore)
+  storeRef.current = unitStore
+  const ensureUnits = useCallback(
+    async (codes: string[]): Promise<UnitStore> => {
+      const missing = [...new Set(codes)].filter((c) => base?.adm1Index[c] && !storeRef.current.has(c))
+      if (!missing.length) return storeRef.current
+      const loaded = await Promise.all(
+        missing.map((c) =>
+          fetchCountryUnits(c).catch((e: Error) => {
+            setUnitErrors((x) => ({ ...x, [c]: e.message }))
+            return null
+          }),
+        ),
+      )
+      const ok = loaded.filter((x): x is CountryUnits => !!x)
+      if (!ok.length) return storeRef.current
+      const next = new Map(storeRef.current)
+      for (const cu of ok) next.set(cu.country, cu)
+      storeRef.current = next
+      setUnitStore(next)
+      return next
+    },
+    [base],
+  )
+  const units: Unit[] = useMemo(() => buildUnits(unitStore, history.present), [unitStore, history.present])
+  const water: Water[] = useMemo(() => (base ? buildWater(base, history.present) : []), [base, history.present])
+
   const apply = useCallback((next: EditState, label: string) => setHistory((h) => commit(h, next, label)), [])
   const undo = useCallback(() => setHistory(undoH), [])
   const redo = useCallback(() => setHistory(redoH), [])
@@ -114,6 +149,11 @@ export function useProject(base: BaseData | null) {
     history,
     edits: history.present,
     world,
+    units,
+    water,
+    unitStore,
+    unitErrors,
+    ensureUnits,
     name,
     setName,
     palette,

@@ -1,7 +1,7 @@
 {
   "name": "geoforge",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "GeoForge — le bac à sable géographique",
   "scripts": {
@@ -10,14 +10,13 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "prepare-data": "node scripts/prepare-data.mjs"
+    "prepare-data": "node scripts/prepare-data.mjs",
+    "e2e": "node scripts/e2e-smoke.mjs && node scripts/e2e-phase2.mjs"
   },
   "dependencies": {
     "@turf/area": "^7.5.1",
-    "@turf/bbox": "^7.5.1",
-    "@turf/helpers": "^7.5.1",
-    "@turf/union": "^7.5.1",
     "maplibre-gl": "^6.21.0",
+    "polyclip-ts": "^0.16.8",
     "polylabel": "^2.1.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -29,6 +28,9 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "topojson-client": "^3.1.0",
+    "topojson-server": "^3.0.1",
+    "topojson-simplify": "^3.0.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"

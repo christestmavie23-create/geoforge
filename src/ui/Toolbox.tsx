@@ -1,19 +1,23 @@
+import type { ReactNode } from 'react'
 import type { History } from '../core/history'
-import type { EditState, Territory } from '../core/types'
+import type { EditState, Layer } from '../core/types'
 import { PALETTES } from '../core/palette'
 import type { LayerGroup } from '../map/style'
 import { Icon } from './Icon'
+import { LEVEL_TOOLS, LEVELS, TOOLS, type ToolId } from './tools'
 
 interface Props {
-  selected: Territory[]
+  level: Layer
+  onLevel(l: Layer): void
+  blocker(id: ToolId): string | null
+  activeTool: ToolId | null
+  onTool(id: ToolId): void
+  hint: ReactNode
   layers: Record<LayerGroup, boolean>
   projection: 'globe' | 'mercator'
   palette: string
   history: History<EditState>
-  stats: { territories: number; created: number; restyled: number }
-  onMerge(): void
-  onDissolve(): void
-  onClear(): void
+  stats: { territories: number; created: number; units: number; water: number }
   onToggleLayer(l: LayerGroup): void
   onProjection(p: 'globe' | 'mercator'): void
   onPalette(id: string): void
@@ -22,43 +26,55 @@ interface Props {
 const LAYER_LABELS: Record<LayerGroup, string> = {
   territories: 'Territoires',
   labels: 'Noms des territoires',
+  units: 'Subdivisions',
   cities: 'Villes et capitales',
   hydro: 'Lacs et fleuves',
   graticule: 'Méridiens et parallèles',
 }
 
 export function Toolbox(p: Props) {
-  const n = p.selected.length
-  const canDissolve = n === 1 && p.selected[0].source === 'custom'
-  const recent = [...p.history.past.slice(-5).map((x) => ({ ...x, kind: 'past' })), { label: p.history.presentLabel, kind: 'present' }]
+  const recent = [...p.history.past.slice(-6).map((x) => ({ ...x, kind: 'past' })), { label: p.history.presentLabel, kind: 'present' }]
     .filter((x) => x.label)
     .reverse()
 
   return (
     <aside className="panel toolbox">
       <section>
-        <h4>
-          <Icon name="sparkles" size={15} /> Forger
-        </h4>
-        <div className="tool-grid">
-          <button className="tool" disabled={n < 2} onClick={p.onMerge} title="Fusionner les territoires sélectionnés (F)">
-            <Icon name="merge" size={20} />
-            <span>Fusionner</span>
-          </button>
-          <button className="tool" disabled={!canDissolve} onClick={p.onDissolve} title="Rétablir les composants d'un territoire créé">
-            <Icon name="split" size={20} />
-            <span>Dissocier</span>
-          </button>
-          <button className="tool" disabled={!n} onClick={p.onClear} title="Désélectionner (Échap)">
-            <Icon name="close" size={20} />
-            <span>Désélect.</span>
-          </button>
+        <div className="levels" role="tablist" aria-label="Niveau d’édition">
+          {LEVELS.map((l, i) => (
+            <button
+              key={l.id}
+              role="tab"
+              aria-selected={p.level === l.id}
+              className={p.level === l.id ? 'on' : ''}
+              onClick={() => p.onLevel(l.id)}
+              title={`${l.label} (${i + 1})`}
+            >
+              <Icon name={l.icon} size={16} />
+              {l.label}
+            </button>
+          ))}
         </div>
-        <p className="hint">
-          {n === 0 && 'Cliquez un territoire pour commencer.'}
-          {n === 1 && <>Ajoutez des voisins avec <kbd>Maj</kbd> + clic.</>}
-          {n >= 2 && <>{n} territoires prêts à fusionner.</>}
-        </p>
+        <div className="tool-grid">
+          {LEVEL_TOOLS[p.level].map((id) => {
+            const t = TOOLS[id]
+            const blocked = p.blocker(id)
+            return (
+              <button
+                key={id}
+                className={`tool ${p.activeTool === id ? 'active' : ''}`}
+                disabled={!!blocked}
+                onClick={() => p.onTool(id)}
+                title={blocked ? `${t.title}\n${blocked}` : t.title}
+                data-tool={id}
+              >
+                <Icon name={t.icon} size={20} />
+                <span>{t.label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="hint">{p.hint}</p>
       </section>
 
       <section>
@@ -119,7 +135,10 @@ export function Toolbox(p: Props) {
             <b>{p.stats.created}</b> créés
           </span>
           <span>
-            <b>{p.stats.restyled}</b> retouchés
+            <b>{p.stats.units}</b> subdiv.
+          </span>
+          <span>
+            <b>{p.stats.water}</b> eaux
           </span>
         </div>
       </section>
